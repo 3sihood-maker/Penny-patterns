@@ -581,30 +581,69 @@
   $('projFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;var rd=new FileReader();rd.onload=function(){try{applyProject(JSON.parse(rd.result));}catch(err){alert('That does not look like a project file.');}};rd.readAsText(f);});
   $('btnNew').addEventListener('click',function(){if(!confirm('Start a new project? This clears the current one.'))return;savedShapes=[];removedColours=[];cropRect=null;currentMotif=null;haveImage=false;renderShelf();renderSwatches();$('card2').classList.add('locked');$('card3').classList.add('locked');$('card4').classList.add('locked');$('thumbWrap').style.display='none';$('dropBig').textContent='Add a photo of a painted shape';try{idbSet('project',null).catch(function(){});}catch(e){}});
 
-  var paintCanvas=$('paintCanvas'),pctx=paintCanvas.getContext('2d'),pTool='brush',pDrawing=false,pLast=null,pUndo=[];
+  var paintCanvas=$('paintCanvas'),pctx=paintCanvas.getContext('2d');
+  var baseCanvas=document.createElement('canvas'),baseCtx=baseCanvas.getContext('2d',{willReadFrequently:true});
+  var strokeCanvas=document.createElement('canvas'),strokeCtx=strokeCanvas.getContext('2d');
+  var pTool='brush',pDrawing=false,pLast=null,pUndo=[],pRng=null;
   var PAL=['#b0197a','#3a2fb0','#1a7fb0','#2fae6a','#e0a020','#d23b3b','#111111','#ffffff'];
   function DPR(){return Math.min(2,window.devicePixelRatio||1);}
-  function openPaint(){$('paintModal').classList.add('open');requestAnimationFrame(function(){var hold=paintCanvas.parentElement,mw=hold.clientWidth-2,mh=hold.clientHeight-2,ar=3/4,cw=mw,ch=mw/ar;if(ch>mh){ch=mh;cw=mh*ar;}var dpr=DPR();paintCanvas.width=Math.round(cw*dpr);paintCanvas.height=Math.round(ch*dpr);paintCanvas.style.width=Math.round(cw)+'px';paintCanvas.style.height=Math.round(ch)+'px';pctx.setTransform(dpr,0,0,dpr,0,0);pctx.clearRect(0,0,cw,ch);pUndo=[];snapshot();});}
+  function makeGrain(){var g=document.createElement('canvas');g.width=160;g.height=160;var gx=g.getContext('2d');var id=gx.createImageData(160,160);for(var i=0;i<id.data.length;i+=4){var v=Math.random();id.data[i]=0;id.data[i+1]=0;id.data[i+2]=0;id.data[i+3]=Math.round(v*v*170);}gx.putImageData(id,0,0);return g;}
+  var grainCanvas=makeGrain();
+  function hexToRgb(h){h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];var n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255];}
+  function rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';}
+  function circle(ctx,x,y,r){ctx.beginPath();ctx.arc(x,y,Math.max(0.3,r),0,6.2832);ctx.fill();}
+  function commitAlpha(){return pTool==='brush'?0.8:1;}
+
+  function openPaint(){$('paintModal').classList.add('open');requestAnimationFrame(function(){
+    var hold=paintCanvas.parentElement,mw=hold.clientWidth-2,mh=hold.clientHeight-2,ar=3/4,cw=mw,ch=mw/ar;if(ch>mh){ch=mh;cw=mh*ar;}
+    var dpr=DPR(),W=Math.round(cw*dpr),H=Math.round(ch*dpr);
+    paintCanvas.width=W;paintCanvas.height=H;paintCanvas.style.width=Math.round(cw)+'px';paintCanvas.style.height=Math.round(ch)+'px';
+    baseCanvas.width=W;baseCanvas.height=H;strokeCanvas.width=W;strokeCanvas.height=H;
+    baseCtx.clearRect(0,0,W,H);strokeCtx.clearRect(0,0,W,H);pUndo=[];snapshot();renderPaint();
+  });}
   function closePaint(){$('paintModal').classList.remove('open');}
   $('btnPaintOpen').addEventListener('click',openPaint);$('paintCancel').addEventListener('click',closePaint);
   $('paintToolRow').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;pTool=b.dataset.p;Array.prototype.forEach.call(this.children,function(c){c.classList.toggle('on',c===b);});});
   function renderPalette(){var el=$('paintSwatches');el.innerHTML='';PAL.forEach(function(col){var d=document.createElement('div');d.className='pswatch';d.style.background=col;d.addEventListener('click',function(){$('paintColour').value=col;});el.appendChild(d);});}
   $('paintSize').addEventListener('input',function(){$('paintSizeVal').textContent=this.value;});
-  function pPoint(e){var r=paintCanvas.getBoundingClientRect();return {x:(e.clientX-r.left)*(paintCanvas.width/r.width)/DPR(),y:(e.clientY-r.top)*(paintCanvas.height/r.height)/DPR()};}
-  function snapshot(){try{if(pUndo.length>12)pUndo.shift();pUndo.push(pctx.getImageData(0,0,paintCanvas.width,paintCanvas.height));}catch(e){}}
-  function strokeSeg(a,b){var size=parseInt($('paintSize').value,10),col=$('paintColour').value;pctx.lineCap='round';pctx.lineJoin='round';
-    if(pTool==='eraser'){pctx.globalCompositeOperation='destination-out';pctx.strokeStyle='rgba(0,0,0,1)';pctx.globalAlpha=1;pctx.lineWidth=size;}
-    else{pctx.globalCompositeOperation='source-over';pctx.strokeStyle=col;if(pTool==='pen'){pctx.globalAlpha=1;pctx.lineWidth=size;}else if(pTool==='pencil'){pctx.globalAlpha=0.55;pctx.lineWidth=Math.max(1,size*0.4);}else{pctx.globalAlpha=0.9;pctx.lineWidth=size;}}
-    pctx.beginPath();pctx.moveTo(a.x,a.y);pctx.lineTo(b.x,b.y);pctx.stroke();pctx.globalAlpha=1;pctx.globalCompositeOperation='source-over';}
-  paintCanvas.addEventListener('pointerdown',function(e){paintCanvas.setPointerCapture(e.pointerId);pDrawing=true;snapshot();pLast=pPoint(e);strokeSeg(pLast,pLast);e.preventDefault();});
-  paintCanvas.addEventListener('pointermove',function(e){if(!pDrawing)return;var p=pPoint(e);strokeSeg(pLast,p);pLast=p;e.preventDefault();});
-  function pEnd(){pDrawing=false;}paintCanvas.addEventListener('pointerup',pEnd);paintCanvas.addEventListener('pointercancel',pEnd);
-  $('paintUndo').addEventListener('click',function(){if(pUndo.length>1){pUndo.pop();var im=pUndo[pUndo.length-1];pctx.setTransform(1,0,0,1,0,0);pctx.putImageData(im,0,0);pctx.setTransform(DPR(),0,0,DPR(),0,0);}});
-  $('paintClear').addEventListener('click',function(){pctx.save();pctx.setTransform(1,0,0,1,0,0);pctx.clearRect(0,0,paintCanvas.width,paintCanvas.height);pctx.restore();snapshot();});
-  $('paintSave').addEventListener('click',function(){var w=paintCanvas.width,h=paintCanvas.height,d=pctx.getImageData(0,0,w,h).data,x0=1e9,y0=1e9,x1=-1,y1=-1;
+  function pPoint(e){var r=paintCanvas.getBoundingClientRect();return {x:(e.clientX-r.left)*(paintCanvas.width/r.width),y:(e.clientY-r.top)*(paintCanvas.height/r.height)};}
+  function snapshot(){try{if(pUndo.length>12)pUndo.shift();pUndo.push(baseCtx.getImageData(0,0,baseCanvas.width,baseCanvas.height));}catch(e){}}
+
+  function renderPaint(){pctx.setTransform(1,0,0,1,0,0);pctx.clearRect(0,0,paintCanvas.width,paintCanvas.height);pctx.globalAlpha=1;pctx.drawImage(baseCanvas,0,0);if(pTool!=='eraser'){pctx.globalAlpha=commitAlpha();pctx.drawImage(strokeCanvas,0,0);pctx.globalAlpha=1;}}
+
+  function stampBrush(ctx,x,y,dir,r,rgb,rng){
+    var g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba(rgb,0.92));g.addColorStop(0.62,rgba(rgb,0.5));g.addColorStop(1,rgba(rgb,0));ctx.fillStyle=g;circle(ctx,x,y,r);
+    var nb=Math.min(24,Math.max(5,Math.floor(r*0.6))),perp=dir+Math.PI/2;
+    for(var i=0;i<nb;i++){var off=(rng()*2-1)*r,along=(rng()*2-1)*r*0.5;var bx=x+Math.cos(perp)*off+Math.cos(dir)*along,by=y+Math.sin(perp)*off+Math.sin(dir)*along;var br=r*(0.05+rng()*0.14),a=0.10+rng()*0.26;var bg=ctx.createRadialGradient(bx,by,0,bx,by,br);bg.addColorStop(0,rgba(rgb,a));bg.addColorStop(1,rgba(rgb,0));ctx.fillStyle=bg;circle(ctx,bx,by,br);}
+  }
+  function stampPencil(ctx,x,y,dir,r,rgb,rng){var n=Math.min(22,Math.max(4,Math.floor(r*1.0)));for(var i=0;i<n;i++){var ang=rng()*6.2832,rad=r*Math.sqrt(rng());var px=x+Math.cos(ang)*rad,py=y+Math.sin(ang)*rad;ctx.globalAlpha=0.08+rng()*0.24;ctx.fillStyle=rgba(rgb,1);circle(ctx,px,py,0.5+rng()*1.0);}ctx.globalAlpha=1;}
+  function stampPen(ctx,x,y,dir,r,rgb,rng){ctx.globalAlpha=1;ctx.fillStyle=rgba(rgb,1);circle(ctx,x+(rng()*2-1)*r*0.04,y+(rng()*2-1)*r*0.04,r);}
+  function stampErase(ctx,x,y,r){var g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(0.68,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;circle(ctx,x,y,r);}
+
+  function stampSeg(a,b){
+    var size=parseInt($('paintSize').value,10)*DPR(),r=size/2,rgb=hexToRgb($('paintColour').value);
+    var dist=Math.hypot(b.x-a.x,b.y-a.y),dir=dist>0.001?Math.atan2(b.y-a.y,b.x-a.x):0;
+    var spacing=Math.max(1,r*(pTool==='pencil'?0.14:0.20)),steps=Math.max(1,Math.ceil(dist/spacing));
+    for(var s=0;s<=steps;s++){var t=steps?s/steps:0,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+      if(pTool==='eraser'){baseCtx.save();baseCtx.globalCompositeOperation='destination-out';stampErase(baseCtx,x,y,r);baseCtx.restore();}
+      else if(pTool==='pencil')stampPencil(strokeCtx,x,y,dir,r,rgb,pRng);
+      else if(pTool==='pen')stampPen(strokeCtx,x,y,dir,r,rgb,pRng);
+      else stampBrush(strokeCtx,x,y,dir,r,rgb,pRng);
+    }
+  }
+  function applyTooth(){var amt=pTool==='pencil'?0.5:(pTool==='brush'?0.16:0);if(amt<=0)return;strokeCtx.save();strokeCtx.globalCompositeOperation='destination-out';strokeCtx.globalAlpha=amt;strokeCtx.fillStyle=strokeCtx.createPattern(grainCanvas,'repeat');strokeCtx.fillRect(0,0,strokeCanvas.width,strokeCanvas.height);strokeCtx.restore();}
+  function commitStroke(){if(pTool==='eraser')return;applyTooth();baseCtx.globalAlpha=commitAlpha();baseCtx.drawImage(strokeCanvas,0,0);baseCtx.globalAlpha=1;strokeCtx.clearRect(0,0,strokeCanvas.width,strokeCanvas.height);}
+
+  paintCanvas.addEventListener('pointerdown',function(e){paintCanvas.setPointerCapture(e.pointerId);pDrawing=true;snapshot();pRng=mulberry32((Math.random()*1e9)|0);pLast=pPoint(e);stampSeg(pLast,pLast);renderPaint();e.preventDefault();});
+  paintCanvas.addEventListener('pointermove',function(e){if(!pDrawing)return;var p=pPoint(e);stampSeg(pLast,p);pLast=p;renderPaint();e.preventDefault();});
+  function pEnd(){if(!pDrawing)return;pDrawing=false;commitStroke();renderPaint();}
+  paintCanvas.addEventListener('pointerup',pEnd);paintCanvas.addEventListener('pointercancel',pEnd);
+  $('paintUndo').addEventListener('click',function(){if(pUndo.length>1){pUndo.pop();var im=pUndo[pUndo.length-1];baseCtx.putImageData(im,0,0);strokeCtx.clearRect(0,0,strokeCanvas.width,strokeCanvas.height);renderPaint();}});
+  $('paintClear').addEventListener('click',function(){baseCtx.clearRect(0,0,baseCanvas.width,baseCanvas.height);strokeCtx.clearRect(0,0,strokeCanvas.width,strokeCanvas.height);snapshot();renderPaint();});
+  $('paintSave').addEventListener('click',function(){var w=baseCanvas.width,h=baseCanvas.height,d=baseCtx.getImageData(0,0,w,h).data,x0=1e9,y0=1e9,x1=-1,y1=-1;
     for(var y=0;y<h;y++)for(var x=0;x<w;x++){if(d[(y*w+x)*4+3]>8){if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}}
     if(x1<0){alert('Paint something first.');return;}var pad=Math.round(Math.max(x1-x0,y1-y0)*0.05);x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
-    var cw=x1-x0+1,ch=y1-y0+1,c=document.createElement('canvas');c.width=cw;c.height=ch;c.getContext('2d').drawImage(paintCanvas,x0,y0,cw,ch,0,0,cw,ch);var url=c.toDataURL('image/png');
+    var cw=x1-x0+1,ch=y1-y0+1,c=document.createElement('canvas');c.width=cw;c.height=ch;c.getContext('2d').drawImage(baseCanvas,x0,y0,cw,ch,0,0,cw,ch);var url=c.toDataURL('image/png');
     var im=new Image();im.onload=function(){motifCanvas.width=cw;motifCanvas.height=ch;var m=motifCanvas.getContext('2d');m.clearRect(0,0,cw,ch);m.drawImage(im,0,0);currentMotif={img:motifCanvas,w:cw,h:ch};if(savedShapes.length<5)addSavedFromData(url,cw,ch,true,false);unlockAll();buildSheetPreview();autosave();closePaint();setTimeout(function(){$('card3').scrollIntoView({behavior:'smooth',block:'start'});},120);};im.src=url;});
 
   var VALMAP={tol:'tolVal',colTol:'colTolVal',feat:'featVal',despeck:'deVal',pad:'padVal',brush:'brushVal',tile:'tileVal',gap:'gapVal',offset:'offVal',density:'densVal',sizeVar:'varVal',maxTilt:'tiltVal',quality:'qVal'};
