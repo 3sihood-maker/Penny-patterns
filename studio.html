@@ -225,6 +225,23 @@
       <div class="field"><label class="switch" style="margin-top:22px"><input type="checkbox" id="trimEmpty" checked> Crop tight</label></div>
     </div>
     <div class="busy" id="busy3"></div>
+
+    <div class="divider"></div>
+    <div class="field"><label class="flab">Shape colour</label>
+      <div class="seg" id="colModeSeg">
+        <button data-cm="none" class="on">Original</button>
+        <button data-cm="hue">Shift hue</button>
+        <button data-cm="tint">Tint</button>
+      </div>
+    </div>
+    <div class="ctrl hidden" id="hueCtrl"><label>Hue <span class="val" id="hueVal">0°</span></label><input type="range" id="hue" min="0" max="360" value="0"></div>
+    <div class="ctrl hidden" id="satCtrl"><label>Colour strength <span class="val" id="satVal">100%</span></label><input type="range" id="satBoost" min="0" max="200" value="100"></div>
+    <div class="rowline hidden" id="tintRow" style="margin:10px 0">
+      <input type="color" id="tintCol" value="#1a7fb0">
+      <label class="flab" style="margin:0">Tint colour</label>
+    </div>
+    <div class="ctrl hidden" id="tintCtrl"><label>Tint strength <span class="val" id="tintVal">80%</span></label><input type="range" id="tintAmt" min="0" max="100" value="80"></div>
+
     <div class="divider"></div>
     <div class="rowline" style="justify-content:space-between">
       <button type="button" class="ghost" id="saveShape">＋ Save this shape</button>
@@ -256,22 +273,6 @@
         <div class="chip" data-t="seamless"><span class="dot"></span>Seamless</div>
         <div class="chip" data-t="combineSaved"><span class="dot"></span>Combine saved</div>
       </div></div>
-    <div class="divider"></div>
-    <div class="field"><label class="flab">Shape colour</label>
-      <div class="seg" id="colModeSeg">
-        <button data-cm="none" class="on">Original</button>
-        <button data-cm="hue">Shift hue</button>
-        <button data-cm="tint">Tint</button>
-      </div>
-    </div>
-    <div class="ctrl hidden" id="hueCtrl"><label>Hue <span class="val" id="hueVal">0°</span></label><input type="range" id="hue" min="0" max="360" value="0"></div>
-    <div class="ctrl hidden" id="satCtrl"><label>Colour strength <span class="val" id="satVal">100%</span></label><input type="range" id="satBoost" min="0" max="200" value="100"></div>
-    <div class="rowline hidden" id="tintRow" style="margin:10px 0">
-      <input type="color" id="tintCol" value="#1a7fb0">
-      <label class="flab" style="margin:0">Tint colour</label>
-    </div>
-    <div class="ctrl hidden" id="tintCtrl"><label>Tint strength <span class="val" id="tintVal">80%</span></label><input type="range" id="tintAmt" min="0" max="100" value="80"></div>
-
     <div class="divider"></div>
     <div class="ctrl"><label>Shape size on paper <span class="val" id="tileVal">60 mm</span></label><input type="range" id="tile" min="10" max="400" value="60"></div>
     <div class="grid2" id="gridCtrls">
@@ -415,6 +416,8 @@
   var maskCanvas=document.createElement('canvas');
   var isoAlgo=document.createElement('canvas');
   var isoFull=document.createElement('canvas');
+  var isoAlgoC=document.createElement('canvas');   // recoloured algo layer
+  var isoColour=document.createElement('canvas');  // recoloured working layer (what you see)
   var motifCanvas=document.createElement('canvas');
   var currentMotif=null,savedShapes=[],removedColours=[],cropRect=null;
   var srcW=0,srcH=0,haveImage=false,seed=12345,pickPoint=null,tool='view',pTool2='move';
@@ -696,7 +699,7 @@
     isoCtx.setTransform(1,0,0,1,0,0);isoCtx.clearRect(0,0,isoCanvas.width,isoCanvas.height);
     isoCtx.save();isoCtx.translate(iv.panX,iv.panY);isoCtx.scale(e,e);
     isoCtx.globalAlpha=0.18;isoCtx.drawImage(srcCanvas,0,0);isoCtx.globalAlpha=1;
-    if(isoFull.width>1)isoCtx.drawImage(isoFull,0,0);
+    if(isoColour.width>1)isoCtx.drawImage(isoColour,0,0);
     isoCtx.restore();
   }
   var iDrag=false,iLast=null,iPan=null,strokeOpen=false;
@@ -730,23 +733,33 @@
     mc.lineCap='round';mc.lineJoin='round';mc.lineWidth=r*2;mc.strokeStyle='#000';
     mc.globalCompositeOperation=(tool==='erase')?'source-over':'destination-out';
     mc.beginPath();mc.moveTo(a.x,a.y);mc.lineTo(b.x,b.y);mc.stroke();mc.globalCompositeOperation='source-over';
-    var fx=isoFull.getContext('2d');
-    if(tool==='erase'){fx.save();fx.globalCompositeOperation='destination-out';fx.lineCap='round';fx.lineJoin='round';fx.lineWidth=r*2;fx.beginPath();fx.moveTo(a.x,a.y);fx.lineTo(b.x,b.y);fx.stroke();fx.restore();}
-    else{var x0=Math.max(0,Math.floor(Math.min(a.x,b.x)-r)-2),y0=Math.max(0,Math.floor(Math.min(a.y,b.y)-r)-2),x1=Math.min(srcW,Math.ceil(Math.max(a.x,b.x)+r)+2),y1=Math.min(srcH,Math.ceil(Math.max(a.y,b.y)+r)+2);
-      if(x1>x0&&y1>y0){var reg=isoAlgo.getContext('2d').getImageData(x0,y0,x1-x0,y1-y0),mr=mc.getImageData(x0,y0,x1-x0,y1-y0).data;
-        for(var i=3;i<reg.data.length;i+=4){if(mr[i]>0)reg.data[i]=0;}fx.putImageData(reg,x0,y0);}}
+    var layers=[[isoFull,isoAlgo]];
+    if(isoColour.width===srcW&&isoColour.height===srcH)layers.push([isoColour,isoAlgoC]);
+    var x0=Math.max(0,Math.floor(Math.min(a.x,b.x)-r)-2),y0=Math.max(0,Math.floor(Math.min(a.y,b.y)-r)-2),
+        x1=Math.min(srcW,Math.ceil(Math.max(a.x,b.x)+r)+2),y1=Math.min(srcH,Math.ceil(Math.max(a.y,b.y)+r)+2);
+    var mr=(x1>x0&&y1>y0)?mc.getImageData(x0,y0,x1-x0,y1-y0).data:null;
+    layers.forEach(function(pair){
+      var fx=pair[0].getContext('2d');
+      if(tool==='erase'){fx.save();fx.globalCompositeOperation='destination-out';fx.lineCap='round';fx.lineJoin='round';
+        fx.lineWidth=r*2;fx.beginPath();fx.moveTo(a.x,a.y);fx.lineTo(b.x,b.y);fx.stroke();fx.restore();}
+      else if(mr&&pair[1].width===srcW){
+        var reg=pair[1].getContext('2d').getImageData(x0,y0,x1-x0,y1-y0);
+        for(var i=3;i<reg.data.length;i+=4){if(mr[i]>0)reg.data[i]=0;}
+        fx.putImageData(reg,x0,y0);}
+    });
     renderIso();
   }
   function recrop(){
     var w=srcW,h=srcH;if(!w||!h)return;
-    var d=isoFull.getContext('2d').getImageData(0,0,w,h).data,x0=1e9,y0=1e9,x1=-1,y1=-1;
+    var srcL=(isoColour.width===w&&isoColour.height===h)?isoColour:isoFull;
+    var d=srcL.getContext('2d').getImageData(0,0,w,h).data,x0=1e9,y0=1e9,x1=-1,y1=-1;
     for(var y=0;y<h;y++)for(var x=0;x<w;x++){if(d[(y*w+x)*4+3]>8){if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}}
     if(x1<0){motifCanvas.width=1;motifCanvas.height=1;currentMotif=null;return;}
     var pad=opts.trim?Math.round(opts.pad/100*Math.max(x1-x0,y1-y0)):0;
     if(!opts.trim){x0=0;y0=0;x1=w-1;y1=h-1;pad=0;}
     var cx0=Math.max(0,x0-pad),cy0=Math.max(0,y0-pad),cx1=Math.min(w-1,x1+pad),cy1=Math.min(h-1,y1+pad),cw=cx1-cx0+1,ch=cy1-cy0+1;
     motifCanvas.width=cw;motifCanvas.height=ch;var m=motifCanvas.getContext('2d');m.clearRect(0,0,cw,ch);
-    m.drawImage(isoFull,cx0,cy0,cw,ch,0,0,cw,ch);currentMotif={img:motifCanvas,w:cw,h:ch};invalidateColour();
+    m.drawImage(srcL,cx0,cy0,cw,ch,0,0,cw,ch);currentMotif={img:motifCanvas,w:cw,h:ch};
   }
   function estPaper(d,w,h){var r=0,g=0,b=0,n=0,band=Math.max(2,Math.round(Math.min(w,h)*0.02));
     function a(x,y){var i=(y*w+x)*4;r+=d[i];g+=d[i+1];b+=d[i+2];n++;}
@@ -789,6 +802,7 @@
     } else {isoAlgo.width=w;isoAlgo.height=h;isoAlgo.getContext('2d').putImageData(img,0,0);}
     isoFull.width=w;isoFull.height=h;var fx=isoFull.getContext('2d');fx.clearRect(0,0,w,h);fx.drawImage(isoAlgo,0,0);
     if(maskCanvas.width===w&&maskCanvas.height===h){fx.save();fx.globalCompositeOperation='destination-out';fx.drawImage(maskCanvas,0,0);fx.restore();}
+    buildColourLayers();
     recrop();
     $('busy3').textContent=currentMotif?'':'Nothing kept — raise Edge sensitivity, or choose Whole photo.';
     renderIso();buildSheet();autosave();
@@ -811,14 +825,14 @@
     if(savedShapes.length>=5){alert('You can save up to 5 shapes. Remove one first.');return;}
     addSaved(motifCanvas.toDataURL('image/png'),currentMotif.w,currentMotif.h,true,false);autosave();});
   function addSaved(url,w,h,sel,silent){var im=new Image(),o={url:url,w:w,h:h,img:im,sel:sel!==false};
-    im.onload=function(){invalidateColour();if(!silent)buildSheet();renderShelf();};im.src=url;savedShapes.push(o);renderShelf();}
+    im.onload=function(){if(!silent)buildSheet();renderShelf();};im.src=url;savedShapes.push(o);renderShelf();}
   function renderShelf(){var el=$('shelf');el.innerHTML='';
     savedShapes.forEach(function(s,i){var d=document.createElement('div');d.className='saved'+(s.sel?' sel':'');
       var im=document.createElement('img');im.src=s.url;d.appendChild(im);
       var tk=document.createElement('div');tk.className='tick';tk.textContent='✓';d.appendChild(tk);
       var rm=document.createElement('div');rm.className='rm';rm.textContent='×';
       rm.addEventListener('click',function(e){e.stopPropagation();savedShapes.splice(i,1);renderShelf();buildSheet();autosave();});d.appendChild(rm);
-      d.addEventListener('click',function(){s.sel=!s.sel;d.classList.toggle('sel',s.sel);invalidateColour();buildSheet();autosave();});el.appendChild(d);});
+      d.addEventListener('click',function(){s.sel=!s.sel;d.classList.toggle('sel',s.sel);buildSheet();autosave();});el.appendChild(d);});
     $('savedCount').textContent=savedShapes.length+' / 5 saved';}
 
   /* ---------- recolour ---------- */
@@ -835,41 +849,37 @@
     if(s===0){r=g=b=l;}
     else{var q=l<0.5?l*(1+s):l+s-l*s,p=2*l-q;r=h2c(p,q,h+1/3);g=h2c(p,q,h);b=h2c(p,q,h-1/3);}
     return [r*255,g*255,b*255];}
-  var recolourCache=null,recolourKey='';
-  function colourKey(){return opts.colMode+'|'+opts.hue+'|'+opts.satBoost+'|'+opts.tintCol+'|'+opts.tintAmt;}
-  function recolourOne(m){
-    var c=document.createElement('canvas');c.width=m.w;c.height=m.h;
-    var x=c.getContext('2d');x.drawImage(m.img,0,0);
-    if(opts.colMode==='none')return {img:c,w:m.w,h:m.h};
-    var id=x.getImageData(0,0,m.w,m.h),d=id.data;
+  // recolour a canvas in place (alpha preserved, lightness preserved)
+  function recolourInto(src,dst){
+    var w=src.width,h=src.height;
+    dst.width=w;dst.height=h;
+    var x=dst.getContext('2d');
+    x.clearRect(0,0,w,h);x.drawImage(src,0,0);
+    if(opts.colMode==='none'||!w||!h)return;
+    var id=x.getImageData(0,0,w,h),d=id.data;
     var tgt=hx(opts.tintCol),th=rgb2hsl(tgt[0],tgt[1],tgt[2]),ta=opts.tintAmt/100;
     var hs=opts.hue/360,sb=opts.satBoost/100;
     for(var i=0;i<d.length;i+=4){
       if(d[i+3]===0)continue;
       var p=rgb2hsl(d[i],d[i+1],d[i+2]),H=p[0],S=p[1],L=p[2];
       if(opts.colMode==='hue'){H=(H+hs)%1;S=Math.min(1,S*sb);}
-      else{ // tint: move hue/sat toward the chosen colour, keep the painting's light and dark
-        H=th[0];
-        var ts=Math.max(th[1],0.15);
-        S=S+(ts-S)*ta;
-        if(S<0)S=0;if(S>1)S=1;
-      }
+      else{H=th[0];var ts=Math.max(th[1],0.15);S=S+(ts-S)*ta;if(S<0)S=0;if(S>1)S=1;}
       var o=hsl2rgb(H,S,L);
       d[i]=o[0];d[i+1]=o[1];d[i+2]=o[2];
     }
     x.putImageData(id,0,0);
-    return {img:c,w:m.w,h:m.h};
   }
-  function invalidateColour(){recolourCache=null;}
-  function colouredMotifs(){
-    var raw=rawMotifs();
-    if(!raw.length)return [];
-    if(opts.colMode==='none')return raw;
-    var k=colourKey()+'|'+raw.length+'|'+raw.map(function(m){return m.w+'x'+m.h;}).join(',');
-    if(recolourCache&&recolourKey===k)return recolourCache;
-    recolourCache=raw.map(recolourOne);recolourKey=k;
-    return recolourCache;
+  // rebuild the coloured layers from the current isolation state
+  function buildColourLayers(){
+    if(!isoFull.width)return;
+    recolourInto(isoAlgo,isoAlgoC);
+    recolourInto(isoFull,isoColour);
   }
+  function colourChanged(){
+    if(!haveImage)return;
+    buildColourLayers();recrop();renderIso();buildSheet();autosave();
+  }
+  function colouredMotifs(){return rawMotifs();}
   function paperPx(){var d=PAPER[opts.paper].slice();if(opts.orient==='landscape')d=[d[1],d[0]];
     return {w:Math.round(d[0]/MM*opts.dpi),h:Math.round(d[1]/MM*opts.dpi),mmW:d[0],mmH:d[1]};}
   function rawMotifs(){if(opts.combineSaved){var s=savedShapes.filter(function(x){return x.sel&&x.img&&x.img.complete&&x.img.naturalWidth;});
@@ -1192,14 +1202,14 @@
   bind('density','density',function(v){return Math.round(v);},function(){buildSheet();autosave();});
   bind('sizeVar','sizeVar',function(v){return Math.round(v)+'%';},function(){buildSheet();autosave();});
   bind('maxTilt','maxTilt',function(v){return Math.round(v)+'\u00B0';},function(){buildSheet();autosave();});
-  bind('hue','hue',function(v){return Math.round(v)+'\u00B0';},function(){invalidateColour();buildSheet();autosave();});
-  bind('satBoost','satBoost',function(v){return Math.round(v)+'%';},function(){invalidateColour();buildSheet();autosave();});
-  bind('tintAmt','tintAmt',function(v){return Math.round(v)+'%';},function(){invalidateColour();buildSheet();autosave();});
+  bind('hue','hue',function(v){return Math.round(v)+'\u00B0';},colourChanged);
+  bind('satBoost','satBoost',function(v){return Math.round(v)+'%';},colourChanged);
+  bind('tintAmt','tintAmt',function(v){return Math.round(v)+'%';},colourChanged);
   bind('quality','quality',function(v){return Math.round(v)+'%';},null);
-  $('tintCol').addEventListener('input',function(){opts.tintCol=this.value;invalidateColour();buildSheet();autosave();});
+  $('tintCol').addEventListener('input',function(){opts.tintCol=this.value;colourChanged();});
   $('colModeSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
     Array.prototype.forEach.call(this.children,function(c){c.classList.remove('on');});b.classList.add('on');
-    opts.colMode=b.dataset.cm;invalidateColour();syncCtrls();buildSheet();autosave();});
+    opts.colMode=b.dataset.cm;syncCtrls();colourChanged();});
   $('paperRemove').addEventListener('change',function(){opts.paperRemove=this.checked;$('tolCtrl').style.display=this.checked?'block':'none';runIso();});
   $('trimEmpty').addEventListener('change',function(){opts.trim=this.checked;runIso();});
   $('keepSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;pushUndo();
@@ -1207,7 +1217,7 @@
   $('orientSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
     Array.prototype.forEach.call(this.children,function(c){c.classList.remove('on');});b.classList.add('on');opts.orient=b.dataset.o;buildSheet();autosave();});
   $('chips').addEventListener('click',function(e){var c=e.target.closest('.chip');if(!c)return;var k=c.dataset.t;
-    opts[k]=!opts[k];c.classList.toggle('on',opts[k]);invalidateColour();syncCtrls();buildSheet();autosave();});
+    opts[k]=!opts[k];c.classList.toggle('on',opts[k]);syncCtrls();buildSheet();autosave();});
   function syncCtrls(){$('gridCtrls').style.display=opts.randPlace?'none':'grid';
     $('densCtrl').classList.toggle('hidden',!opts.randPlace);
     $('varCtrl').classList.toggle('hidden',!opts.randSize);
