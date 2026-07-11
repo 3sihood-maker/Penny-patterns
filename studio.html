@@ -10,13 +10,28 @@
   html,body{margin:0}
   body{background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   .wrap{max-width:760px;margin:0 auto;padding:12px 16px 72px}
-  .topbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 8px}
-  .topbar a.home{font-family:Georgia,serif;font-size:14px;color:var(--accent);text-decoration:none;font-weight:600;margin-right:auto}
+  .topbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 10px}
   .tb{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer}
+  .tb.info{margin-left:auto;border-color:var(--accent);color:var(--accent)}
   header.masthead{padding:2px 2px 12px}
-  .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
-  h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:26px;line-height:1.06;margin:.2em 0 .12em;letter-spacing:-.01em}
+  .studio-title{display:block;font-family:Georgia,"Times New Roman",serif;font-size:15px;font-weight:600;color:var(--accent);text-decoration:none;letter-spacing:.01em;margin-bottom:2px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:28px;line-height:1.06;margin:.05em 0 .14em;letter-spacing:-.01em}
   .lede{color:var(--ink-soft);font-size:14px;max-width:52ch;margin:0}
+  /* manual */
+  .man{position:fixed;inset:0;background:rgba(29,26,23,.5);z-index:150;display:none;align-items:flex-end;justify-content:center}
+  .man.open{display:flex}
+  .man-inner{background:var(--paper);width:100%;max-width:760px;max-height:92dvh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;box-shadow:0 -8px 40px rgba(0,0,0,.25)}
+  .man-h{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--paper);border-radius:18px 18px 0 0}
+  .man-h .t{font-family:Georgia,serif;font-size:19px;font-weight:600;margin-right:auto}
+  .man-body{overflow-y:auto;padding:6px 18px 28px;-webkit-overflow-scrolling:touch}
+  .man-body h3{font-family:Georgia,serif;font-size:16.5px;margin:20px 0 6px;display:flex;align-items:center;gap:9px}
+  .man-body h3 .n{background:var(--ink);color:#fff;width:22px;height:22px;border-radius:50%;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;font-weight:600}
+  .man-body p{font-size:14.5px;color:var(--ink-soft);margin:6px 0}
+  .man-body ul{margin:6px 0 6px 0;padding-left:20px}
+  .man-body li{font-size:14.5px;color:var(--ink-soft);margin:5px 0}
+  .man-body b{color:var(--ink)}
+  .man-body .tip{background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:10px 12px;margin:12px 0;font-size:14px;color:var(--ink)}
+  .man-body .note{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:14px;color:var(--ink-soft)}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:16px 0}
   .step-h{display:flex;align-items:baseline;gap:10px;margin:0 0 6px}
   .step-n{font-family:Georgia,serif;font-size:13px;color:#fff;background:var(--ink);width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;font-weight:600;transform:translateY(2px)}
@@ -114,15 +129,15 @@
 <body>
 <div class="wrap">
   <div class="topbar">
-    <a class="home" href="index.html">← Pen's Pattern Studio</a>
     <button class="tb" id="btnNew">New</button>
     <button class="tb" id="btnSaveProj">Save project</button>
     <button class="tb" id="btnOpenProj">Open project</button>
+    <button class="tb info" id="btnInfo">ⓘ How to use</button>
     <input type="file" id="projFile" accept="application/json,.json" class="vh">
   </div>
   <header class="masthead">
-    <div class="eyebrow">The Studio</div>
-    <h1>Turn painted shapes into a whole sheet.</h1>
+    <a class="studio-title" href="index.html">Pen's Pattern Studio</a>
+    <h1>Turn shapes into art.</h1>
     <p class="lede">Prepare a photo, lift the shape off the paper — or paint your own — then repeat it across paper up to A0.</p>
   </header>
 
@@ -140,7 +155,6 @@
     </div>
     <div class="orline">— or —</div>
     <div style="text-align:center"><button type="button" class="pick secondary" id="btnPaintOpen">🖌 Create your own shape</button></div>
-    <p class="fallback">Camera, photo access and saving work in Safari — open in Safari if the in-app preview blocks them (••• → Open in browser).</p>
     <input type="file" id="file" accept="image/*" class="vh">
     <input type="file" id="fileCam" accept="image/*" capture="environment" class="vh">
   </section>
@@ -164,6 +178,8 @@
     </div>
     <div class="ctrl"><label>Brightness <span class="val" id="brVal">0</span></label><input type="range" id="bright" min="-100" max="100" value="0"></div>
     <div class="ctrl"><label>Contrast <span class="val" id="ctVal">0</span></label><input type="range" id="contrast" min="-100" max="100" value="0"></div>
+    <div class="ctrl"><label>Whiteness <span class="val" id="whVal">0</span></label><input type="range" id="whiteness" min="0" max="100" value="0"></div>
+    <div class="ctrl"><label>Blackness <span class="val" id="blVal">0</span></label><input type="range" id="blackness" min="0" max="100" value="0"></div>
     <div class="ctrl"><label>Vibrance <span class="val" id="vbVal">0</span></label><input type="range" id="vibrance" min="-100" max="100" value="0"></div>
     <div class="rowline" style="justify-content:space-between">
       <button class="ghost" id="toneReset">Reset tone</button>
@@ -268,6 +284,79 @@
   <footer>Everything runs on your device — no photos leave your phone.<br>Pen's Pattern Studio</footer>
 </div>
 
+<div class="man" id="manual">
+  <div class="man-inner">
+    <div class="man-h">
+      <span class="t">How to use the Studio</span>
+      <button class="ghost" id="manClose">Close</button>
+    </div>
+    <div class="man-body">
+      <p>Photograph something Pen has painted, lift the shape off the paper, then repeat it across a sheet as big as A0. Everything happens on your device — no photo ever leaves your phone.</p>
+
+      <h3><span class="n">1</span> Start a shape</h3>
+      <p><b>Choose photo</b> or <b>Take photo</b> to bring in a painting. A shape with white paper around it works best — fill the frame, avoid hard shadows, and shoot straight on rather than at an angle.</p>
+      <p>Or tap <b>🖌 Create your own shape</b> to paint one from scratch. See <b>The paint tool</b> below.</p>
+
+      <h3><span class="n">2</span> Prepare the image</h3>
+      <p>This step is about getting a clean picture <i>before</i> you cut the shape out. Time spent here saves a lot of tidying later.</p>
+      <ul>
+        <li><b>Zoom</b> and <b>Move</b> — zoom in, then drag to travel around the picture.</li>
+        <li><b>Crop</b> — a frame appears. Drag inside it to move it; drag a corner to resize. Then <b>Apply crop</b>.</li>
+        <li><b>Brightness / Contrast</b> — the basics.</li>
+        <li><b>Whiteness</b> — pulls off-white paper up to pure white. The paint survives; the paper disappears.</li>
+        <li><b>Blackness</b> — deepens dark ink so it reads solid rather than muddy.</li>
+        <li><b>Vibrance</b> — lifts the muted colours without over-cooking the already-bright ones.</li>
+      </ul>
+      <div class="tip"><b>The single best trick:</b> push <b>Whiteness</b> up to about 40–60 and add a little <b>Contrast</b>. Grey, shadowy paper turns pure white and the next step lifts the shape almost perfectly on its own.</div>
+
+      <h3><span class="n">3</span> Clean up the shape</h3>
+      <p>The paper is removed automatically — the checkerboard shows what has become see-through. Now refine it.</p>
+      <ul>
+        <li><b>Edge sensitivity</b> — the main dial. Too little and paper is left behind; too much and the paint starts eating away. Nudge it until the edge looks right.</li>
+        <li><b>Pick shape</b> — tap one shape to use just that one.</li>
+        <li><b>Erase colour</b> — tap a colour to remove it everywhere (a pencil guideline, say). Add several; tune with <b>Colour tolerance</b>.</li>
+        <li><b>Eraser / Restore</b> — rub away stray bits by hand, or paint them back. Zoom in first for fiddly edges.</li>
+        <li><b>↶ Undo</b> — steps back through everything you've done here, 20 deep.</li>
+        <li><b>Keep</b> — biggest shape, everything, or the whole photo untouched.</li>
+        <li><b>Edge softness</b> feathers the cut-out; <b>Remove specks</b> drops little flecks of noise.</li>
+      </ul>
+      <p>When you're happy, tap <b>＋ Save this shape</b>. You can keep up to <b>5</b> shapes — tap one to tick it in or out.</p>
+
+      <h3><span class="n">4</span> Repeat across the sheet</h3>
+      <p>Choose <b>paper size</b> (A5 up to A0), <b>resolution</b> and <b>orientation</b>. The preview stays pinned at the top while you scroll the controls, so you see every change land.</p>
+      <p>The five option chips <b>combine freely</b> — tap any mix:</p>
+      <ul>
+        <li><b>Random placement</b> — scatters the shapes, and they will never overlap. <b>Density</b> controls how packed it is.</li>
+        <li><b>Random size</b> — varies the scale. Works with a tidy grid <i>or</i> with scatter.</li>
+        <li><b>Random rotation</b> — tumbles each shape. <b>Max tilt</b> sets how far.</li>
+        <li><b>Seamless</b> — the sheet wraps at all four edges, so it repeats forever. Tick <b>Show as 2×2 wall</b> to check the join. This is the one for wallpaper.</li>
+        <li><b>Combine saved</b> — draws randomly from all your ticked shapes instead of just the current one.</li>
+      </ul>
+      <p>Without random placement you get a grid: set the <b>gap</b>, and use <b>row offset</b> for a brick-style stagger. <b>Shuffle ⟳</b> rerolls the randomness.</p>
+
+      <h3><span class="n">5</span> Save the sheet</h3>
+      <p><b>Save to Photos / Files / Drive</b> opens the share sheet — from there choose <i>Save Image</i> for the photo roll, <i>Save to Files</i>, or your Drive app. <b>Download JPG instead</b> is the fallback.</p>
+      <div class="note"><b>About big sheets.</b> A0 at 300 dpi is about 139 megapixels — larger than most browsers, and phones especially, can build. The studio tells you the size and warns you before you try. For large prints, <b>150 dpi</b> is the sensible choice: it's the normal standard for large format, since big pieces are viewed from further away.</div>
+
+      <h3><span class="n">🖌</span> The paint tool</h3>
+      <p>Opens from Step 1. Paint a shape and it goes straight into the studio, ready to tile.</p>
+      <ul>
+        <li><b>Brush</b> — wet watercolour: spreading water, pooling edges, bristle marks. <b>Wetness</b> controls how far it bleeds and blooms.</li>
+        <li><b>Pen</b> — solid ink.</li>
+        <li><b>Pencil</b> — dry, grainy, broken graphite. Go over an area again to build it up.</li>
+        <li><b>Splatter</b> — flings random dots at random sizes. Wetness throws them further.</li>
+        <li><b>Eraser</b>, a colour picker with swatches, size, and <b>↶ Undo</b>.</li>
+      </ul>
+      <p>Tap <b>Save to studio</b> and it's trimmed and added to your shapes.</p>
+
+      <h3><span class="n">💾</span> Saving your work</h3>
+      <p>The studio <b>remembers automatically</b> — close it and come back and your project is still there. <b>Save project</b> writes a file you can keep in Files or Drive (a durable backup, or a way to move to another device); <b>Open project</b> loads it back. <b>New</b> clears everything and starts again.</p>
+
+      <div class="note"><b>If a button seems to do nothing</b> — the camera, photo library and saving all need real Safari. If you've opened this inside another app's preview window, tap the ••• and choose <i>Open in browser</i>.</div>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="paintModal">
   <div class="modal-h">
     <span class="title">Paint a shape</span>
@@ -317,7 +406,7 @@
   var isoCanvas=$('isoCanvas'),isoCtx=isoCanvas.getContext('2d');
   var sheetCanvas=$('sheetCanvas'),sheetCtx=sheetCanvas.getContext('2d');
 
-  var opts={bright:0,contrast:0,vibrance:0,tol:42,feat:1,despeck:5,keep:'largest',pad:6,trim:true,paperRemove:true,colTol:60,brush:28,
+  var opts={bright:0,contrast:0,vibrance:0,whiteness:0,blackness:0,tol:42,feat:1,despeck:5,keep:'largest',pad:6,trim:true,paperRemove:true,colTol:60,brush:28,
     paper:'A4',dpi:150,orient:'portrait',randPlace:false,randSize:false,randRot:false,seamless:false,combineSaved:false,showWall:false,
     tile:60,gap:10,offset:0,density:50,sizeVar:35,maxTilt:180,bg:'#ffffff',quality:92};
 
@@ -384,7 +473,7 @@
       var w=Math.max(1,Math.round(im.width*s)),h=Math.max(1,Math.round(im.height*s));
       originalCanvas.width=w;originalCanvas.height=h;originalCanvas.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
       cropRect=null;removedColours=[];pickPoint=null;undoStack=[];updUndo();
-      opts.bright=0;opts.contrast=0;opts.vibrance=0;syncUI();
+      opts.bright=0;opts.contrast=0;opts.vibrance=0;opts.whiteness=0;opts.blackness=0;syncUI();
       rebuildCrop();applyTone();maskCanvas.width=srcW;maskCanvas.height=srcH;
       haveImage=true;unlock();thumb();renderSwatches();$('busy2').textContent='';
       setPTool('move');setTool('view');runIso();
@@ -405,21 +494,30 @@
     if(maskCanvas.width!==srcW||maskCanvas.height!==srcH){maskCanvas.width=srcW;maskCanvas.height=srcH;}
     pv.zoom=1;pv.panX=0;pv.panY=0;$('pZoom').value=100;pv.layout();
     iv.zoom=1;iv.panX=0;iv.panY=0;$('zoom').value=100;iv.layout();
+    defaultFrame();
   }
   function applyTone(){
     var w=srcW,h=srcH;if(!w||!h)return;
     srcCanvas.width=w;srcCanvas.height=h;
     var img=cropCanvas.getContext('2d').getImageData(0,0,w,h),d=img.data;
     var b=opts.bright*2.2, c=opts.contrast/100, v=opts.vibrance/100;
-    var cf=(1+c)*(1+c); // contrast factor, gentle
+    var cf=(1+c)*(1+c);
+    // levels: whiteness pulls the white point down (more becomes pure white),
+    // blackness pushes the black point up (more becomes pure black)
+    var wp=255-(opts.whiteness/100)*105;   // 255 -> 150
+    var bp=(opts.blackness/100)*105;       // 0 -> 105
+    if(wp-bp<10)wp=bp+10;
+    var span=wp-bp, lv=(opts.whiteness>0||opts.blackness>0);
     for(var i=0;i<d.length;i+=4){
       var r=d[i],g=d[i+1],bl=d[i+2];
       r+=b;g+=b;bl+=b;
       r=(r-128)*cf+128;g=(g-128)*cf+128;bl=(bl-128)*cf+128;
+      if(lv){
+        r=(r-bp)/span*255;g=(g-bp)/span*255;bl=(bl-bp)/span*255;
+      }
       if(v!==0){
         var mx=Math.max(r,g,bl),mn=Math.min(r,g,bl),sat=(mx-mn)/255;
-        var amt=v*(1-sat); // vibrance: boost muted colours more
-        var avg=(r+g+bl)/3;
+        var amt=v*(1-sat),avg=(r+g+bl)/3;
         r=r+(r-avg)*amt;g=g+(g-avg)*amt;bl=bl+(bl-avg)*amt;
       }
       d[i]=r<0?0:r>255?255:r;d[i+1]=g<0?0:g>255?255:g;d[i+2]=bl<0?0:bl>255?255:bl;
@@ -431,41 +529,107 @@
     if(!srcW)return;var e=pv.eff();
     prepCtx.setTransform(1,0,0,1,0,0);prepCtx.clearRect(0,0,prepCanvas.width,prepCanvas.height);
     prepCtx.save();prepCtx.translate(pv.panX,pv.panY);prepCtx.scale(e,e);prepCtx.drawImage(srcCanvas,0,0);prepCtx.restore();
-    if(pTool2==='crop'&&cropDraft){var r=cropDraft;
-      prepCtx.save();prepCtx.fillStyle='rgba(0,0,0,.42)';prepCtx.fillRect(0,0,prepCanvas.width,prepCanvas.height);
-      var sx=pv.panX+r.x*e,sy=pv.panY+r.y*e,sw=r.w*e,sh=r.h*e;
-      prepCtx.clearRect(sx,sy,sw,sh);prepCtx.drawImage(srcCanvas,r.x,r.y,r.w,r.h,sx,sy,sw,sh);
-      prepCtx.strokeStyle='#b0197a';prepCtx.lineWidth=2;prepCtx.setLineDash([6,5]);prepCtx.strokeRect(sx,sy,sw,sh);prepCtx.setLineDash([]);prepCtx.restore();}
+    if(pTool2==='crop'&&cropFrame){
+      var r=cropFrame,sx=pv.panX+r.x*e,sy=pv.panY+r.y*e,sw=r.w*e,sh=r.h*e;
+      prepCtx.save();
+      prepCtx.fillStyle='rgba(0,0,0,.45)';prepCtx.fillRect(0,0,prepCanvas.width,prepCanvas.height);
+      prepCtx.clearRect(sx,sy,sw,sh);
+      prepCtx.drawImage(srcCanvas,r.x,r.y,r.w,r.h,sx,sy,sw,sh);
+      // frame
+      prepCtx.strokeStyle='#fff';prepCtx.lineWidth=2;prepCtx.strokeRect(sx,sy,sw,sh);
+      // thirds guides
+      prepCtx.strokeStyle='rgba(255,255,255,.35)';prepCtx.lineWidth=1;
+      for(var i=1;i<3;i++){
+        prepCtx.beginPath();prepCtx.moveTo(sx+sw*i/3,sy);prepCtx.lineTo(sx+sw*i/3,sy+sh);prepCtx.stroke();
+        prepCtx.beginPath();prepCtx.moveTo(sx,sy+sh*i/3);prepCtx.lineTo(sx+sw,sy+sh*i/3);prepCtx.stroke();
+      }
+      // corner handles
+      var hs=HANDLE;prepCtx.fillStyle='#b0197a';prepCtx.strokeStyle='#fff';prepCtx.lineWidth=2;
+      [[sx,sy],[sx+sw,sy],[sx,sy+sh],[sx+sw,sy+sh]].forEach(function(c){
+        prepCtx.beginPath();prepCtx.arc(c[0],c[1],hs,0,6.2832);prepCtx.fill();prepCtx.stroke();});
+      prepCtx.restore();
+    }
   }
-  var pDrag=false,cropDraft=null,cropStart=null,pPan=null;
+  var HANDLE=13;
+  var pDrag=false,cropFrame=null,cropMode=null,cropAnchor=null,pPan=null;
+  function defaultFrame(){var ins=0.08;cropFrame={x:srcW*ins,y:srcH*ins,w:srcW*(1-2*ins),h:srcH*(1-2*ins)};}
+  function frameCorners(){var e=pv.eff(),sx=pv.panX+cropFrame.x*e,sy=pv.panY+cropFrame.y*e,sw=cropFrame.w*e,sh=cropFrame.h*e;
+    return {nw:[sx,sy],ne:[sx+sw,sy],sw:[sx,sy+sh],se:[sx+sw,sy+sh],sx:sx,sy:sy,sw2:sw,sh2:sh};}
+  function hitHandle(cx,cy){
+    if(!cropFrame)return null;
+    var r=prepCanvas.getBoundingClientRect();
+    var x=(cx-r.left)*(prepCanvas.width/r.width),y=(cy-r.top)*(prepCanvas.height/r.height);
+    var c=frameCorners(),tol=HANDLE+9;
+    var names=['nw','ne','sw','se'];
+    for(var i=0;i<names.length;i++){var p=c[names[i]];
+      if(Math.hypot(x-p[0],y-p[1])<=tol)return names[i];}
+    if(x>=c.sx&&x<=c.sx+c.sw2&&y>=c.sy&&y<=c.sy+c.sh2)return 'move';
+    return null;
+  }
+  function clampFrame(){
+    var MIN=12;
+    cropFrame.w=Math.max(MIN,cropFrame.w);cropFrame.h=Math.max(MIN,cropFrame.h);
+    cropFrame.x=Math.max(0,Math.min(srcW-MIN,cropFrame.x));
+    cropFrame.y=Math.max(0,Math.min(srcH-MIN,cropFrame.y));
+    cropFrame.w=Math.min(cropFrame.w,srcW-cropFrame.x);
+    cropFrame.h=Math.min(cropFrame.h,srcH-cropFrame.y);
+  }
   function pTouch(){prepCanvas.style.touchAction=(pTool2==='move'&&pv.zoom<=1)?'auto':'none';}
   prepCanvas.addEventListener('pointerdown',function(e){
-    if(!haveImage)return;if(pTool2==='move'&&pv.zoom<=1)return;
-    prepCanvas.setPointerCapture(e.pointerId);pDrag=true;var p=pv.toSrc(e.clientX,e.clientY);
-    if(pTool2==='crop'){cropStart=p;cropDraft={x:p.x,y:p.y,w:0,h:0};}
-    else{pPan={x:e.clientX,y:e.clientY,px:pv.panX,py:pv.panY};}
-    e.preventDefault();});
+    if(!haveImage)return;
+    if(pTool2==='crop'){
+      var h=hitHandle(e.clientX,e.clientY);
+      if(!h)return;
+      prepCanvas.setPointerCapture(e.pointerId);pDrag=true;cropMode=h;
+      var p=pv.toSrc(e.clientX,e.clientY);
+      cropAnchor={px:p.x,py:p.y,fx:cropFrame.x,fy:cropFrame.y,fw:cropFrame.w,fh:cropFrame.h};
+      e.preventDefault();return;
+    }
+    if(pTool2==='move'&&pv.zoom<=1)return;
+    prepCanvas.setPointerCapture(e.pointerId);pDrag=true;
+    pPan={x:e.clientX,y:e.clientY,px:pv.panX,py:pv.panY};e.preventDefault();});
   prepCanvas.addEventListener('pointermove',function(e){
-    if(!pDrag)return;var p=pv.toSrc(e.clientX,e.clientY);
-    if(pTool2==='crop'&&cropStart){cropDraft={x:Math.min(cropStart.x,p.x),y:Math.min(cropStart.y,p.y),w:Math.abs(p.x-cropStart.x),h:Math.abs(p.y-cropStart.y)};renderPrep();}
-    else if(pPan){pv.panX=pPan.px+(e.clientX-pPan.x);pv.panY=pPan.py+(e.clientY-pPan.y);pv.clamp();renderPrep();}
-    e.preventDefault();});
-  function pUp(){pDrag=false;pPan=null;}
+    if(!pDrag)return;
+    if(pTool2==='crop'&&cropMode&&cropAnchor){
+      var p=pv.toSrc(e.clientX,e.clientY),dx=p.x-cropAnchor.px,dy=p.y-cropAnchor.py,a=cropAnchor;
+      if(cropMode==='move'){cropFrame.x=a.fx+dx;cropFrame.y=a.fy+dy;
+        cropFrame.x=Math.max(0,Math.min(srcW-cropFrame.w,cropFrame.x));
+        cropFrame.y=Math.max(0,Math.min(srcH-cropFrame.h,cropFrame.y));}
+      else{
+        var L=a.fx,T=a.fy,R=a.fx+a.fw,B=a.fy+a.fh;
+        if(cropMode==='nw'){L=a.fx+dx;T=a.fy+dy;}
+        else if(cropMode==='ne'){R=a.fx+a.fw+dx;T=a.fy+dy;}
+        else if(cropMode==='sw'){L=a.fx+dx;B=a.fy+a.fh+dy;}
+        else if(cropMode==='se'){R=a.fx+a.fw+dx;B=a.fy+a.fh+dy;}
+        L=Math.max(0,Math.min(L,srcW));R=Math.max(0,Math.min(R,srcW));
+        T=Math.max(0,Math.min(T,srcH));B=Math.max(0,Math.min(B,srcH));
+        cropFrame={x:Math.min(L,R),y:Math.min(T,B),w:Math.abs(R-L),h:Math.abs(B-T)};
+      }
+      clampFrame();renderPrep();e.preventDefault();return;
+    }
+    if(pPan){pv.panX=pPan.px+(e.clientX-pPan.x);pv.panY=pPan.py+(e.clientY-pPan.y);pv.clamp();renderPrep();e.preventDefault();}
+  });
+  function pUp(){pDrag=false;pPan=null;cropMode=null;cropAnchor=null;}
   prepCanvas.addEventListener('pointerup',pUp);prepCanvas.addEventListener('pointercancel',pUp);
   function setPTool(t){pTool2=t;Array.prototype.forEach.call($('pToolRow').children,function(b){b.classList.toggle('on',b.dataset.ptool===t);});
-    $('pCropBtns').style.display=(t==='crop')?'flex':'none';cropDraft=null;
-    $('pHint').textContent=(t==='crop')?'Drag a box, then Apply crop.':(pv.zoom>1?'Drag to move around.':'Zoom in, then drag to move around.');
+    $('pCropBtns').style.display=(t==='crop')?'flex':'none';
+    if(t==='crop'&&!cropFrame)defaultFrame();
+    $('pHint').textContent=(t==='crop')?'Drag the frame to move it, or the corners to resize. Then Apply crop.':(pv.zoom>1?'Drag to move around.':'Zoom in, then drag to move around.');
     pTouch();renderPrep();}
   $('pToolRow').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setPTool(b.dataset.ptool);});
   $('pZoom').addEventListener('input',function(){pv.zoom=parseInt(this.value,10)/100;pv.clamp();pTouch();setPTool(pTool2);});
   $('pFit').addEventListener('click',function(){pv.zoom=1;pv.panX=0;pv.panY=0;$('pZoom').value=100;pv.layout();pTouch();renderPrep();});
   $('cropApply').addEventListener('click',function(){
-    if(!cropDraft||cropDraft.w<6||cropDraft.h<6){alert('Drag a crop box first.');return;}
-    cropRect=cropRect?{x:cropRect.x+cropDraft.x,y:cropRect.y+cropDraft.y,w:cropDraft.w,h:cropDraft.h}:{x:cropDraft.x,y:cropDraft.y,w:cropDraft.w,h:cropDraft.h};
-    cropDraft=null;maskCanvas.width=Math.round(cropRect.w);maskCanvas.height=Math.round(cropRect.h);
-    undoStack=[];updUndo();rebuildCrop();applyTone();runIso();autosave();});
-  $('cropReset').addEventListener('click',function(){cropRect=null;cropDraft=null;maskCanvas.width=originalCanvas.width;maskCanvas.height=originalCanvas.height;undoStack=[];updUndo();rebuildCrop();applyTone();runIso();autosave();});
-  $('toneReset').addEventListener('click',function(){opts.bright=0;opts.contrast=0;opts.vibrance=0;$('bright').value=0;$('contrast').value=0;$('vibrance').value=0;$('brVal').textContent='0';$('ctVal').textContent='0';$('vbVal').textContent='0';applyTone();runIso();autosave();});
+    if(!cropFrame||cropFrame.w<8||cropFrame.h<8){alert('Adjust the crop frame first.');return;}
+    var f={x:cropFrame.x,y:cropFrame.y,w:cropFrame.w,h:cropFrame.h};
+    cropRect=cropRect?{x:cropRect.x+f.x,y:cropRect.y+f.y,w:f.w,h:f.h}:{x:f.x,y:f.y,w:f.w,h:f.h};
+    maskCanvas.width=Math.round(cropRect.w);maskCanvas.height=Math.round(cropRect.h);
+    undoStack=[];updUndo();rebuildCrop();defaultFrame();applyTone();runIso();autosave();});
+  $('cropReset').addEventListener('click',function(){cropRect=null;maskCanvas.width=originalCanvas.width;maskCanvas.height=originalCanvas.height;
+    undoStack=[];updUndo();rebuildCrop();defaultFrame();applyTone();runIso();autosave();});
+  $('toneReset').addEventListener('click',function(){opts.bright=0;opts.contrast=0;opts.vibrance=0;opts.whiteness=0;opts.blackness=0;
+    ['bright','contrast','vibrance','whiteness','blackness'].forEach(function(id){$(id).value=0;$(id).dispatchEvent(new Event('input'));});
+    applyTone();runIso();autosave();});
   $('toStep3').addEventListener('click',function(){$('card3').scrollIntoView({behavior:'smooth',block:'start'});});
   var toneT=null;
   function toneChanged(){clearTimeout(toneT);toneT=setTimeout(function(){applyTone();runIso();autosave();},90);}
@@ -876,13 +1040,15 @@
       setTimeout(function(){$('card4').scrollIntoView({behavior:'smooth',block:'start'});},120);};im.src=url;});
 
   /* ---------- wiring ---------- */
-  var VM={bright:'brVal',contrast:'ctVal',vibrance:'vbVal',tol:'tolVal',colTol:'colTolVal',feat:'featVal',despeck:'deVal',pad:'padVal',brush:'brushVal',tile:'tileVal',gap:'gapVal',offset:'offVal',density:'densVal',sizeVar:'varVal',maxTilt:'tiltVal',quality:'qVal'};
+  var VM={bright:'brVal',contrast:'ctVal',vibrance:'vbVal',whiteness:'whVal',blackness:'blVal',tol:'tolVal',colTol:'colTolVal',feat:'featVal',despeck:'deVal',pad:'padVal',brush:'brushVal',tile:'tileVal',gap:'gapVal',offset:'offVal',density:'densVal',sizeVar:'varVal',maxTilt:'tiltVal',quality:'qVal'};
   function bind(id,key,fmt,after){var e=$(id),o=$(VM[id]);
     function u(){opts[key]=parseFloat(e.value);if(o)o.textContent=fmt(opts[key]);if(after)after();}
     e.addEventListener('input',u);u();}
   bind('bright','bright',function(v){return Math.round(v);},toneChanged);
   bind('contrast','contrast',function(v){return Math.round(v);},toneChanged);
   bind('vibrance','vibrance',function(v){return Math.round(v);},toneChanged);
+  bind('whiteness','whiteness',function(v){return Math.round(v);},toneChanged);
+  bind('blackness','blackness',function(v){return Math.round(v);},toneChanged);
   bind('tol','tol',function(v){return Math.round(v);},runIso);
   bind('colTol','colTol',function(v){return Math.round(v);},runIso);
   bind('feat','feat',function(v){return Math.round(v)+' px';},runIso);
@@ -914,16 +1080,22 @@
   $('showWall').addEventListener('change',function(){opts.showWall=this.checked;buildSheet();});
   $('reroll').addEventListener('click',function(){seed=(seed*1103515245+12345)>>>0;buildSheet();autosave();});
   function syncUI(){
-    ['bright','contrast','vibrance','tol','colTol','feat','despeck','pad','brush','tile','gap','offset','density','sizeVar','maxTilt','quality'].forEach(function(id){$(id).value=opts[id];});
+    ['bright','contrast','vibrance','whiteness','blackness','tol','colTol','feat','despeck','pad','brush','tile','gap','offset','density','sizeVar','maxTilt','quality'].forEach(function(id){$(id).value=opts[id];});
     $('paper').value=opts.paper;$('dpi').value=opts.dpi;$('bg').value=opts.bg;
     $('paperRemove').checked=opts.paperRemove;$('trimEmpty').checked=opts.trim;$('tolCtrl').style.display=opts.paperRemove?'block':'none';
-    ['bright','contrast','vibrance','tol','colTol','feat','despeck','pad','brush','tile','gap','offset','density','sizeVar','maxTilt','quality'].forEach(function(id){$(id).dispatchEvent(new Event('input'));});
+    ['bright','contrast','vibrance','whiteness','blackness','tol','colTol','feat','despeck','pad','brush','tile','gap','offset','density','sizeVar','maxTilt','quality'].forEach(function(id){$(id).dispatchEvent(new Event('input'));});
     Array.prototype.forEach.call($('orientSeg').children,function(b){b.classList.toggle('on',b.dataset.o===opts.orient);});
     Array.prototype.forEach.call($('keepSeg').children,function(b){b.classList.toggle('on',b.dataset.keep===opts.keep);});
     Array.prototype.forEach.call($('chips').children,function(c){c.classList.toggle('on',!!opts[c.dataset.t]);});
     syncCtrls();}
   var rz=null;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){
     if(haveImage){pv.layout();iv.layout();renderPrep();renderIso();}},200);});
+
+  /* ---------- manual ---------- */
+  $('btnInfo').addEventListener('click',function(){$('manual').classList.add('open');$('manual').querySelector('.man-body').scrollTop=0;});
+  $('manClose').addEventListener('click',function(){$('manual').classList.remove('open');});
+  $('manual').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')$('manual').classList.remove('open');});
 
   pal();syncCtrls();
   try{idbGet('project').then(function(p){if(p)applyProject(p);}).catch(function(){});}catch(e){}
