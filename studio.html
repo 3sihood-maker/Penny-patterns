@@ -97,6 +97,10 @@
   .swatches{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .sw{width:30px;height:30px;border-radius:8px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);position:relative;cursor:pointer}
   .sw span{position:absolute;top:-7px;right:-7px;width:17px;height:17px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;line-height:17px;text-align:center}
+  .discl{display:flex;align-items:center;gap:8px;width:100%;justify-content:center}
+  .discl .chev{transition:transform .18s;display:inline-block;font-size:12px}
+  .discl.open .chev{transform:rotate(180deg)}
+  .discl.open{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
   .shelf{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .saved{width:64px;height:64px;border-radius:9px;border:2px solid var(--line);background:conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;position:relative;cursor:pointer;overflow:hidden}
   .saved.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
@@ -227,20 +231,23 @@
     <div class="busy" id="busy3"></div>
 
     <div class="divider"></div>
-    <div class="field"><label class="flab">Shape colour</label>
-      <div class="seg" id="colModeSeg">
-        <button data-cm="none" class="on">Original</button>
-        <button data-cm="hue">Shift hue</button>
-        <button data-cm="tint">Tint</button>
+    <button type="button" class="ghost discl" id="btnColour">🎨 Change colour <span class="chev" id="colChev">▾</span></button>
+    <div id="colourPanel" style="display:none">
+      <div class="field" style="margin-top:12px"><label class="flab">Shape colour</label>
+        <div class="seg" id="colModeSeg">
+          <button data-cm="none" class="on">Original</button>
+          <button data-cm="hue">Shift hue</button>
+          <button data-cm="tint">Tint</button>
+        </div>
       </div>
+      <div class="ctrl hidden" id="hueCtrl"><label>Hue <span class="val" id="hueVal">0°</span></label><input type="range" id="hue" min="0" max="360" value="0"></div>
+      <div class="ctrl hidden" id="satCtrl"><label>Colour strength <span class="val" id="satVal">100%</span></label><input type="range" id="satBoost" min="0" max="200" value="100"></div>
+      <div class="rowline hidden" id="tintRow" style="margin:10px 0">
+        <input type="color" id="tintCol" value="#1a7fb0">
+        <label class="flab" style="margin:0">Tint colour</label>
+      </div>
+      <div class="ctrl hidden" id="tintCtrl"><label>Tint strength <span class="val" id="tintVal">80%</span></label><input type="range" id="tintAmt" min="0" max="100" value="80"></div>
     </div>
-    <div class="ctrl hidden" id="hueCtrl"><label>Hue <span class="val" id="hueVal">0°</span></label><input type="range" id="hue" min="0" max="360" value="0"></div>
-    <div class="ctrl hidden" id="satCtrl"><label>Colour strength <span class="val" id="satVal">100%</span></label><input type="range" id="satBoost" min="0" max="200" value="100"></div>
-    <div class="rowline hidden" id="tintRow" style="margin:10px 0">
-      <input type="color" id="tintCol" value="#1a7fb0">
-      <label class="flab" style="margin:0">Tint colour</label>
-    </div>
-    <div class="ctrl hidden" id="tintCtrl"><label>Tint strength <span class="val" id="tintVal">80%</span></label><input type="range" id="tintAmt" min="0" max="100" value="80"></div>
 
     <div class="divider"></div>
     <div class="rowline" style="justify-content:space-between">
@@ -265,13 +272,17 @@
     </div>
     <div class="field" style="margin-top:12px"><label class="flab">Orientation</label>
       <div class="seg" id="orientSeg"><button data-o="portrait" class="on">Portrait</button><button data-o="landscape">Landscape</button></div></div>
+    <div class="field" style="margin-top:14px">
+      <label class="flab">Shapes in this pattern — tap to turn on or off</label>
+      <div class="shelf" id="shelf4"></div>
+      <div class="mini" id="shelf4Note" style="margin-top:8px"></div>
+    </div>
     <div class="field" style="margin-top:14px"><label class="flab">Options — tap to combine</label>
       <div class="chips" id="chips">
         <div class="chip" data-t="randPlace"><span class="dot"></span>Random placement</div>
         <div class="chip" data-t="randSize"><span class="dot"></span>Random size</div>
         <div class="chip" data-t="randRot"><span class="dot"></span>Random rotation</div>
         <div class="chip" data-t="seamless"><span class="dot"></span>Seamless</div>
-        <div class="chip" data-t="combineSaved"><span class="dot"></span>Combine saved</div>
       </div></div>
     <div class="divider"></div>
     <div class="ctrl"><label>Shape size on paper <span class="val" id="tileVal">60 mm</span></label><input type="range" id="tile" min="10" max="400" value="60"></div>
@@ -319,18 +330,19 @@
       <p>This step is about getting a clean picture <i>before</i> you cut the shape out. Time spent here saves a lot of tidying later.</p>
       <ul>
         <li><b>Zoom</b> and <b>Move</b> — zoom in, then drag to travel around the picture.</li>
-        <li><b>Crop</b> — a frame appears. Drag inside it to move it; drag a corner to resize. Then <b>Apply crop</b>.</li>
+        <li><b>Crop</b> — a frame appears. Drag <i>inside</i> it to move it; drag a <i>corner</i> to resize. Then <b>Apply crop</b>.</li>
         <li><b>Brightness / Contrast</b> — the basics.</li>
         <li><b>Whiteness</b> — pulls off-white paper up to pure white. The paint survives; the paper disappears.</li>
         <li><b>Blackness</b> — deepens dark ink so it reads solid rather than muddy.</li>
         <li><b>Vibrance</b> — lifts the muted colours without over-cooking the already-bright ones.</li>
+        <li><b>Sharpen</b> — crisps up a slightly soft photo, which helps the next step find a clean edge. Go gently; past halfway it starts to look crunchy.</li>
       </ul>
       <div class="tip"><b>The single best trick:</b> push <b>Whiteness</b> up to about 40–60 and add a little <b>Contrast</b>. Grey, shadowy paper turns pure white and the next step lifts the shape almost perfectly on its own.</div>
 
       <h3><span class="n">3</span> Clean up the shape</h3>
       <p>The paper is removed automatically — the checkerboard shows what has become see-through. Now refine it.</p>
       <ul>
-        <li><b>Edge sensitivity</b> — the main dial. Too little and paper is left behind; too much and the paint starts eating away. Nudge it until the edge looks right.</li>
+        <li><b>Edge sensitivity</b> — the main dial. Too little and paper is left behind; too much and the paint starts eating away.</li>
         <li><b>Pick shape</b> — tap one shape to use just that one.</li>
         <li><b>Erase colour</b> — tap a colour to remove it everywhere (a pencil guideline, say). Add several; tune with <b>Colour tolerance</b>.</li>
         <li><b>Eraser / Restore</b> — rub away stray bits by hand, or paint them back. Zoom in first for fiddly edges.</li>
@@ -338,17 +350,28 @@
         <li><b>Keep</b> — biggest shape, everything, or the whole photo untouched.</li>
         <li><b>Edge softness</b> feathers the cut-out; <b>Remove specks</b> drops little flecks of noise.</li>
       </ul>
-      <p>When you're happy, tap <b>＋ Save this shape</b>. You can keep up to <b>5</b> shapes — tap one to tick it in or out.</p>
+
+      <h3><span class="n">🎨</span> Change colour</h3>
+      <p>Tap <b>🎨 Change colour</b> in Step 3 to open the colour panel. The shape recolours live as you drag, so you can see exactly what you're getting.</p>
+      <ul>
+        <li><b>Shift hue</b> — rotate the whole palette around the colour wheel. All the internal colour relationships are kept. <b>Colour strength</b> pushes or mutes the saturation.</li>
+        <li><b>Tint</b> — recolour everything to one chosen colour, while <i>keeping the light and dark of the original brushwork</i> — so the watercolour depth, the pooled edges and the bristle marks all survive. It won't flatten into a silhouette.</li>
+      </ul>
+      <div class="tip"><b>Try this:</b> save a shape, shift the hue, save it <i>again</i>, shift again and save a third. Now you have the same shape in three colourways — turn them all on in Step 4 and scatter them together.</div>
+
+      <h3><span class="n">💾</span> Saving shapes</h3>
+      <p>When a shape looks right, tap <b>＋ Save this shape</b>. You can keep up to <b>5</b>. Each saved shape has an <b>on/off</b> switch — tap it to toggle. The <b>×</b> deletes it.</p>
+      <p><b>The pattern uses every shape that is turned on.</b> Turn one on and the sheet repeats just that; turn three on and it mixes all three. If nothing is saved yet, the pattern simply uses the shape you're working on.</p>
 
       <h3><span class="n">4</span> Repeat across the sheet</h3>
       <p>Choose <b>paper size</b> (A5 up to A0), <b>resolution</b> and <b>orientation</b>. The preview stays pinned at the top while you scroll the controls, so you see every change land.</p>
-      <p>The five option chips <b>combine freely</b> — tap any mix:</p>
+      <p>Your saved shapes appear here too, so you can switch them on and off without scrolling back.</p>
+      <p>The option chips <b>combine freely</b> — tap any mix:</p>
       <ul>
-        <li><b>Random placement</b> — scatters the shapes, and they will never overlap. <b>Density</b> controls how packed it is.</li>
+        <li><b>Random placement</b> — scatters the shapes, and they will <i>never overlap</i>. <b>Density</b> controls how packed it is.</li>
         <li><b>Random size</b> — varies the scale. Works with a tidy grid <i>or</i> with scatter.</li>
         <li><b>Random rotation</b> — tumbles each shape. <b>Max tilt</b> sets how far.</li>
         <li><b>Seamless</b> — the sheet wraps at all four edges, so it repeats forever. Tick <b>Show as 2×2 wall</b> to check the join. This is the one for wallpaper.</li>
-        <li><b>Combine saved</b> — draws randomly from all your ticked shapes instead of just the current one.</li>
       </ul>
       <p>Without random placement you get a grid: set the <b>gap</b>, and use <b>row offset</b> for a brick-style stagger. <b>Shuffle ⟳</b> rerolls the randomness.</p>
 
@@ -363,12 +386,13 @@
         <li><b>Pen</b> — solid ink.</li>
         <li><b>Pencil</b> — dry, grainy, broken graphite. Go over an area again to build it up.</li>
         <li><b>Splatter</b> — flings random dots at random sizes. Wetness throws them further.</li>
+        <li><b>Ink splotch</b> — a dropped blot of ink: an irregular blob with tendrils flicking off it and droplets scattered around. Tap for one, or drag to trail them.</li>
         <li><b>Eraser</b>, a colour picker with swatches, size, and <b>↶ Undo</b>.</li>
       </ul>
       <p>Tap <b>Save to studio</b> and it's trimmed and added to your shapes.</p>
 
-      <h3><span class="n">💾</span> Saving your work</h3>
-      <p>The studio <b>remembers automatically</b> — close it and come back and your project is still there. <b>Save project</b> writes a file you can keep in Files or Drive (a durable backup, or a way to move to another device); <b>Open project</b> loads it back. <b>New</b> clears everything and starts again.</p>
+      <h3><span class="n">📁</span> Saving your work</h3>
+      <p>The studio <b>remembers automatically</b> — close it, come back, and your project is still there. <b>Save project</b> writes a file you can keep in Files or Drive (a durable backup, or a way to move to another device); <b>Open project</b> loads it back. <b>New</b> clears everything and starts again.</p>
 
       <div class="note"><b>If a button seems to do nothing</b> — the camera, photo library and saving all need real Safari. If you've opened this inside another app's preview window, tap the ••• and choose <i>Open in browser</i>.</div>
     </div>
@@ -428,7 +452,7 @@
   var sheetCanvas=$('sheetCanvas'),sheetCtx=sheetCanvas.getContext('2d');
 
   var opts={bright:0,contrast:0,vibrance:0,whiteness:0,blackness:0,sharpen:0,tol:42,feat:1,despeck:5,keep:'largest',pad:6,trim:true,paperRemove:true,colTol:60,brush:28,
-    paper:'A4',dpi:150,orient:'portrait',randPlace:false,randSize:false,randRot:false,seamless:false,combineSaved:false,showWall:false,
+    paper:'A4',dpi:150,orient:'portrait',randPlace:false,randSize:false,randRot:false,seamless:false,showWall:false,
     tile:60,gap:10,offset:0,density:50,sizeVar:35,maxTilt:180,bg:'#ffffff',quality:92,
     colMode:'none',hue:0,satBoost:100,tintCol:'#1a7fb0',tintAmt:80};
 
@@ -826,14 +850,28 @@
     addSaved(motifCanvas.toDataURL('image/png'),currentMotif.w,currentMotif.h,true,false);autosave();});
   function addSaved(url,w,h,sel,silent){var im=new Image(),o={url:url,w:w,h:h,img:im,sel:sel!==false};
     im.onload=function(){if(!silent)buildSheet();renderShelf();};im.src=url;savedShapes.push(o);renderShelf();}
-  function renderShelf(){var el=$('shelf');el.innerHTML='';
-    savedShapes.forEach(function(s,i){var d=document.createElement('div');d.className='saved'+(s.sel?' sel':'');
-      var im=document.createElement('img');im.src=s.url;d.appendChild(im);
-      var tk=document.createElement('div');tk.className='tick';tk.textContent='✓';d.appendChild(tk);
-      var rm=document.createElement('div');rm.className='rm';rm.textContent='×';
-      rm.addEventListener('click',function(e){e.stopPropagation();savedShapes.splice(i,1);renderShelf();buildSheet();autosave();});d.appendChild(rm);
-      d.addEventListener('click',function(){s.sel=!s.sel;d.classList.toggle('sel',s.sel);buildSheet();autosave();});el.appendChild(d);});
-    $('savedCount').textContent=savedShapes.length+' / 5 saved';}
+  function renderShelf(){
+    [['shelf',true],['shelf4',false]].forEach(function(cfg){
+      var el=$(cfg[0]),allowDelete=cfg[1];if(!el)return;
+      el.innerHTML='';
+      savedShapes.forEach(function(s,i){
+        var d=document.createElement('div');d.className='saved'+(s.sel?' sel':'');
+        var im=document.createElement('img');im.src=s.url;d.appendChild(im);
+        var tk=document.createElement('div');tk.className='tick';tk.textContent='✓';d.appendChild(tk);
+        if(allowDelete){var rm=document.createElement('div');rm.className='rm';rm.textContent='×';
+          rm.addEventListener('click',function(e){e.stopPropagation();savedShapes.splice(i,1);renderShelf();buildSheet();autosave();});
+          d.appendChild(rm);}
+        d.addEventListener('click',function(){s.sel=!s.sel;renderShelf();buildSheet();autosave();});
+        el.appendChild(d);});
+    });
+    $('savedCount').textContent=savedShapes.length+' / 5 saved';
+    var n=$('shelf4Note');
+    if(n){
+      var on=savedShapes.filter(function(x){return x.sel;}).length;
+      if(!savedShapes.length)n.textContent='No saved shapes yet — the pattern is using your current shape. Save shapes in Step 3 to mix several together.';
+      else if(!on)n.textContent='All shapes are off — the pattern is using your current shape.';
+      else n.textContent=on+' of '+savedShapes.length+' shape'+(savedShapes.length>1?'s':'')+' in use.';
+    }}
 
   /* ---------- recolour ---------- */
   function rgb2hsl(r,g,b){r/=255;g/=255;b/=255;
@@ -882,9 +920,11 @@
   function colouredMotifs(){return rawMotifs();}
   function paperPx(){var d=PAPER[opts.paper].slice();if(opts.orient==='landscape')d=[d[1],d[0]];
     return {w:Math.round(d[0]/MM*opts.dpi),h:Math.round(d[1]/MM*opts.dpi),mmW:d[0],mmH:d[1]};}
-  function rawMotifs(){if(opts.combineSaved){var s=savedShapes.filter(function(x){return x.sel&&x.img&&x.img.complete&&x.img.naturalWidth;});
-      if(s.length)return s.map(function(x){return {img:x.img,w:x.w,h:x.h};});}
-    if(currentMotif&&currentMotif.w>1)return [currentMotif];return [];}
+  function rawMotifs(){
+    var on=savedShapes.filter(function(x){return x.sel&&x.img&&x.img.complete&&x.img.naturalWidth;});
+    if(on.length)return on.map(function(x){return {img:x.img,w:x.w,h:x.h};});
+    if(currentMotif&&currentMotif.w>1)return [currentMotif];
+    return [];}
   function fitD(m,b){var f=b/Math.max(m.w,m.h);return [m.w*f,m.h*f];}
   function dm(ctx,m,cx,cy,b,rot){var d=fitD(m,b);ctx.save();ctx.translate(cx,cy);if(rot)ctx.rotate(rot);ctx.drawImage(m.img,-d[0]/2,-d[1]/2,d[0],d[1]);ctx.restore();}
   function dw(ctx,m,cx,cy,b,rot,W,H,rad){dm(ctx,m,cx,cy,b,rot);
@@ -1245,6 +1285,12 @@
     syncCtrls();}
   var rz=null;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){
     if(haveImage){pv.layout();iv.layout();renderPrep();renderIso();}},200);});
+
+  /* ---------- colour disclosure ---------- */
+  $('btnColour').addEventListener('click',function(){
+    var p=$('colourPanel'),open=p.style.display==='none';
+    p.style.display=open?'block':'none';
+    this.classList.toggle('open',open);});
 
   /* ---------- manual ---------- */
   $('btnInfo').addEventListener('click',function(){$('manual').classList.add('open');$('manual').querySelector('.man-body').scrollTop=0;});
